@@ -3,7 +3,7 @@ import { AuthProvider } from "@/lib/auth/provider";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
 import appCss from "../styles.css?url";
 
-const APP_NAME = "IKIGAIR";
+const APP_NAME = "UserPlace";
 
 export const Route = createRootRoute({
   head: () => ({
@@ -13,7 +13,7 @@ export const Route = createRootRoute({
       { title: APP_NAME },
       {
         name: "description",
-        content: "Book computer. One situation, its depths, its branches, its pin.",
+        content: "A situation, the things in it, and a reading of what those acts have and have not established.",
       },
       { name: "theme-color", content: "#ffffff" },
     ],
@@ -29,7 +29,7 @@ export const Route = createRootRoute({
       <head>
         <HeadContent />
       </head>
-      <body className="bg-white font-sans text-black antialiased">
+      <body className="bg-page font-sans text-black antialiased">
         <PreviewHostBridge />
         <AuthProvider>
           <Outlet />

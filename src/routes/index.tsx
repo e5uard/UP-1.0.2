@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Room } from "@/room/Room";
+import { Up } from "@/up/Up";
 
 export const Route = createFileRoute("/")({ component: Home });
 
 function Home() {
-  return <Room />;
+  return <Up />;
 }

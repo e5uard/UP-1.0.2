@@ -1,8 +1,8 @@
 import { r as __toESM } from "../_runtime.mjs";
 import { Wt as require_react, _ as createRootRoute, d as HeadContent, g as createFileRoute, h as lazyRouteComponent, m as Outlet, p as createRouter, u as Scripts, v as useRouter, y as require_jsx_runtime } from "../_libs/@tanstack/react-router+[...].mjs";
-import { n as TriangleAlert } from "../_libs/lucide-react.mjs";
+import { t as TriangleAlert } from "../_libs/lucide-react.mjs";
 import { a as union, i as string, n as number, r as object, t as literal } from "../_libs/zod.mjs";
-// node_modules/.nitro/vite/services/ssr/assets/router-CivpEgQm.js
+// node_modules/.nitro/vite/services/ssr/assets/router-DbFaj3Di.js
 var import_jsx_runtime = require_jsx_runtime();
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var FALLBACK_MESSAGE = "An unexpected error occurred. Try reloading the page.";
@@ -330,8 +330,8 @@ function PreviewHostBridge() {
 	}, [router]);
 	return null;
 }
-var styles_default = "/assets/styles-CCEpmS_s.css";
-var APP_NAME = "IKIGAIR";
+var styles_default = "/assets/styles-jXnxjeAA.css";
+var APP_NAME = "UserPlace";
 var Route$1 = createRootRoute({
 	head: () => ({
 		meta: [
@@ -343,7 +343,7 @@ var Route$1 = createRootRoute({
 			{ title: APP_NAME },
 			{
 				name: "description",
-				content: "Book computer. Threads, marks, and the record of the object."
+				content: "A situation, the things in it, and a reading of what those acts have and have not established."
 			},
 			{
 				name: "theme-color",
@@ -374,7 +374,7 @@ var Route$1 = createRootRoute({
 		lang: "en",
 		suppressHydrationWarning: true,
 		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("head", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(HeadContent, {}) }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("body", {
-			className: "bg-white font-sans text-black antialiased",
+			className: "bg-page font-sans text-black antialiased",
 			children: [
 				/* @__PURE__ */ (0, import_jsx_runtime.jsx)(PreviewHostBridge, {}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsx)(AuthProvider, { children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Outlet, {}) }),
@@ -383,7 +383,7 @@ var Route$1 = createRootRoute({
 		})]
 	})
 });
-var $$splitComponentImporter = () => import("./routes-s3GqtUuO.mjs");
+var $$splitComponentImporter = () => import("./routes-qsnAg5wc.mjs");
 var rootRouteChildren = { IndexRoute: createFileRoute("/")({ component: lazyRouteComponent($$splitComponentImporter, "component") }).update({
 	id: "/",
 	path: "/",
