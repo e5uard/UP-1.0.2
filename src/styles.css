@@ -1,0 +1,81 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
+  --color-fill: #f2f2f2;
+  --color-press: #e6e6e6;
+}
+
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    background: #fff;
+  }
+
+  body {
+    background: #fff;
+    color: #000;
+    min-height: 100dvh;
+  }
+
+  ::selection {
+    background: #000;
+    color: #fff;
+  }
+
+  :focus-visible {
+    outline: 2px solid #000;
+    outline-offset: 2px;
+  }
+
+  textarea,
+  input {
+    caret-color: #000;
+  }
+}
+
+@keyframes mark-in {
+  from {
+    transform: translate(-50%, -50%) scale(0.4);
+    opacity: 0;
+  }
+  to {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+  }
+}
+
+.mark {
+  animation: mark-in 0.18s ease-out;
+}
+
+.spine-on {
+  width: 1px;
+  flex: 1;
+  min-height: 12px;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.spine-off {
+  width: 0;
+  flex: 1;
+  min-height: 28px;
+  border-left: 1.5px dotted rgba(0, 0, 0, 0.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
