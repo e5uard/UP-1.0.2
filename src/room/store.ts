@@ -1,178 +1,189 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { fresh } from "./seed";
-import type { Change, Item, Scale, Situation } from "./types";
+import { emptyDepths, seed } from "./seed";
+import type { Item, Situation } from "./types";
 
 const uid = () => crypto.randomUUID().slice(0, 8);
 
-function withScales(s: Situation, scales: Scale[], change?: Change): Situation {
-  return { ...s, scales, changes: change ? [change, ...s.changes] : s.changes };
+export function blankSituation(name: string, face: number): Situation {
+  return {
+    id: uid(),
+    name,
+    face,
+    people: [],
+    depthId: "reality",
+    versions: [],
+    depths: emptyDepths(),
+  };
 }
 
-interface Sit {
-  situation: Situation;
+function heldOf(sit: Situation) {
+  return Object.fromEntries(sit.depths.map((depth) => [depth.id, depth.body]));
+}
+
+function upgrade(raw: Partial<Situation>): Situation {
+  if (raw.depths?.length === 14) {
+    return {
+      id: raw.id || uid(),
+      name: raw.name || "Situation",
+      face: raw.face ?? 0,
+      people: raw.people ?? [],
+      depths: raw.depths,
+      depthId: raw.depths.some((depth) => depth.id === raw.depthId) ? (raw.depthId as string) : raw.depths[0].id,
+      versions: raw.versions ?? [],
+    };
+  }
+  const base = raw.name === "UserPlace" ? structuredClone(seed) : blankSituation(raw.name || "Situation", raw.face ?? 0);
+  return { ...base, id: raw.id || base.id, name: raw.name || base.name, face: raw.face ?? base.face, people: raw.people ?? [] };
+}
+
+interface State {
+  situations: Situation[];
+  currentId: string;
   you: string;
   setYou: (name: string) => void;
   setName: (name: string) => void;
+  setFace: (face: number) => void;
   addPerson: (name: string) => void;
   removePerson: (name: string) => void;
-  setScale: (id: string) => void;
-  editSection: (sectionId: string, body: string) => void;
-  addLink: (sectionId: string, href: string) => void;
-  removeLink: (sectionId: string, linkId: string) => void;
+  setDepth: (id: string) => void;
+  openSituation: (id: string) => void;
+  createSituation: (name: string) => void;
+  editDepth: (id: string, body: string) => void;
+  addLink: (depthId: string, href: string, label?: string) => void;
+  removeLink: (depthId: string, linkId: string) => void;
   editItem: (itemId: string, patch: Partial<Pick<Item, "title" | "body" | "href">>) => void;
-  addItem: (title: string, body: string, href: string) => void;
+  addItem: (title: string, body: string, href: string) => string | null;
   removeItem: (itemId: string) => void;
-  addScale: (title: string) => void;
-  removeScale: (id: string) => void;
 }
 
-export const useSit = create<Sit>()(
+function mapCurrent(situations: Situation[], currentId: string, fn: (sit: Situation) => Situation) {
+  return situations.map((sit) => (sit.id === currentId ? fn(sit) : sit));
+}
+
+export const useSit = create<State>()(
   persist(
     (set) => ({
-      situation: fresh(),
+      situations: [structuredClone(seed)],
+      currentId: seed.id,
       you: "",
 
       setYou: (you) => set({ you }),
-      setName: (name) => set((s) => ({ situation: { ...s.situation, name } })),
+      setName: (name) => set((s) => ({ situations: mapCurrent(s.situations, s.currentId, (sit) => ({ ...sit, name })) })),
+      setFace: (face) => set((s) => ({ situations: mapCurrent(s.situations, s.currentId, (sit) => ({ ...sit, face })) })),
 
       addPerson: (name) =>
         set((s) => {
           const person = name.trim();
-          if (!person || s.situation.people.includes(person)) return s;
-          return { situation: { ...s.situation, people: [...s.situation.people, person] } };
+          if (!person) return s;
+          return {
+            situations: mapCurrent(s.situations, s.currentId, (sit) =>
+              sit.people.includes(person) ? sit : { ...sit, people: [...sit.people, person] },
+            ),
+          };
         }),
 
       removePerson: (name) =>
-        set((s) => ({ situation: { ...s.situation, people: s.situation.people.filter((p) => p !== name) } })),
+        set((s) => ({
+          situations: mapCurrent(s.situations, s.currentId, (sit) => ({ ...sit, people: sit.people.filter((p) => p !== name) })),
+        })),
 
-      setScale: (scaleId) => set((s) => ({ situation: { ...s.situation, scaleId } })),
+      setDepth: (depthId) => set((s) => ({ situations: mapCurrent(s.situations, s.currentId, (sit) => ({ ...sit, depthId })) })),
+      openSituation: (currentId) => set({ currentId }),
 
-      editSection: (sectionId, body) =>
+      createSituation: (name) =>
         set((s) => {
-          let before = "";
-          let label = "";
-          const scales = s.situation.scales.map((scale) => {
-            if (!scale.sections) return scale;
-            return {
-              ...scale,
-              sections: scale.sections.map((section) => {
-                if (section.id !== sectionId || section.body === body) return section;
-                before = section.body;
-                label = section.label;
-                return { ...section, body };
-              }),
-            };
-          });
-          if (!label) return s;
-          return {
-            situation: withScales(s.situation, scales, { id: uid(), at: Date.now(), what: label, before }),
-          };
+          const title = name.trim();
+          if (!title) return s;
+          const sit = blankSituation(title, s.situations.length % 6);
+          return { situations: [...s.situations, sit], currentId: sit.id };
         }),
 
-      addLink: (sectionId, href) =>
+      editDepth: (id, body) =>
+        set((s) => ({
+          situations: mapCurrent(s.situations, s.currentId, (sit) => {
+            const depth = sit.depths.find((item) => item.id === id);
+            if (!depth || depth.body === body) return sit;
+            const n = (sit.versions[0]?.n ?? 0) + 1;
+            return {
+              ...sit,
+              depths: sit.depths.map((item) => (item.id === id ? { ...item, body } : item)),
+              versions: [{ n, at: Date.now(), by: s.you.trim() || "You", what: depth.title, held: heldOf(sit) }, ...sit.versions].slice(0, 24),
+            };
+          }),
+        })),
+
+      addLink: (depthId, href, label) =>
         set((s) => {
           const clean = href.trim();
           if (!clean) return s;
-          const label = clean.split("/").filter(Boolean).pop() || clean;
-          const scales = s.situation.scales.map((scale) =>
-            scale.sections
-              ? {
-                  ...scale,
-                  sections: scale.sections.map((section) =>
-                    section.id === sectionId ? { ...section, links: [...section.links, { id: uid(), label, href: clean }] } : section,
-                  ),
-                }
-              : scale,
-          );
-          return { situation: withScales(s.situation, scales, { id: uid(), at: Date.now(), what: `Link on ${label}`, before: "" }) };
+          const text = (label || clean.split("/").filter(Boolean).pop() || clean).trim();
+          return {
+            situations: mapCurrent(s.situations, s.currentId, (sit) => ({
+              ...sit,
+              depths: sit.depths.map((depth) =>
+                depth.id === depthId ? { ...depth, links: [...depth.links, { id: uid(), label: text, href: clean }] } : depth,
+              ),
+            })),
+          };
         }),
 
-      removeLink: (sectionId, linkId) =>
+      removeLink: (depthId, linkId) =>
         set((s) => ({
-          situation: {
-            ...s.situation,
-            scales: s.situation.scales.map((scale) =>
-              scale.sections
-                ? {
-                    ...scale,
-                    sections: scale.sections.map((section) =>
-                      section.id === sectionId ? { ...section, links: section.links.filter((link) => link.id !== linkId) } : section,
-                    ),
-                  }
-                : scale,
+          situations: mapCurrent(s.situations, s.currentId, (sit) => ({
+            ...sit,
+            depths: sit.depths.map((depth) =>
+              depth.id === depthId ? { ...depth, links: depth.links.filter((link) => link.id !== linkId) } : depth,
             ),
-          },
+          })),
         })),
 
       editItem: (itemId, patch) =>
-        set((s) => {
-          let changed = false;
-          const scales = s.situation.scales.map((scale) => {
-            if (!scale.items) return scale;
-            return {
-              ...scale,
-              items: scale.items.map((item) => {
-                if (item.id !== itemId) return item;
-                const next = { ...item, ...patch };
-                if (next.title === item.title && next.body === item.body && next.href === item.href) return item;
-                changed = true;
-                return next;
-              }),
-            };
-          });
-          if (!changed) return s;
-          return { situation: { ...s.situation, scales } };
-        }),
+        set((s) => ({
+          situations: mapCurrent(s.situations, s.currentId, (sit) => ({
+            ...sit,
+            depths: sit.depths.map((depth) => ({
+              ...depth,
+              items: depth.items.map((item) => (item.id === itemId ? { ...item, ...patch } : item)),
+            })),
+          })),
+        })),
 
-      addItem: (title, body, href) =>
-        set((s) => {
-          const name = title.trim();
-          if (!name) return s;
-          const item: Item = { id: uid(), title: name, body: body.trim(), href: href.trim() };
-          const scales = s.situation.scales.map((scale) =>
-            scale.id === s.situation.scaleId && scale.items ? { ...scale, items: [...scale.items, item] } : scale,
-          );
-          return {
-            situation: withScales(s.situation, scales, { id: uid(), at: Date.now(), what: name, before: "Added at this scale." }),
-          };
-        }),
+      addItem: (title, body, href) => {
+        const name = title.trim();
+        if (!name) return null;
+        const id = uid();
+        set((s) => ({
+          situations: mapCurrent(s.situations, s.currentId, (sit) => ({
+            ...sit,
+            depths: sit.depths.map((depth) =>
+              depth.id === sit.depthId ? { ...depth, items: [...depth.items, { id, title: name, body: body.trim(), href: href.trim() }] } : depth,
+            ),
+          })),
+        }));
+        return id;
+      },
 
       removeItem: (itemId) =>
-        set((s) => {
-          let title = "";
-          const scales = s.situation.scales.map((scale) => {
-            if (!scale.items) return scale;
-            const found = scale.items.find((item) => item.id === itemId);
-            if (found) title = found.title;
-            return { ...scale, items: scale.items.filter((item) => item.id !== itemId) };
-          });
-          if (!title) return s;
-          return { situation: withScales(s.situation, scales, { id: uid(), at: Date.now(), what: title, before: "Removed." }) };
-        }),
-
-      addScale: (title) =>
-        set((s) => {
-          const name = title.trim();
-          if (!name) return s;
-          const scale: Scale = { id: uid(), title: name, items: [] };
-          return { situation: { ...s.situation, scales: [...s.situation.scales, scale], scaleId: scale.id } };
-        }),
-
-      removeScale: (id) =>
-        set((s) => {
-          const scale = s.situation.scales.find((item) => item.id === id);
-          if (!scale || scale.sections) return s;
-          const scales = s.situation.scales.filter((item) => item.id !== id);
-          return {
-            situation: {
-              ...s.situation,
-              scales,
-              scaleId: s.situation.scaleId === id ? scales[0].id : s.situation.scaleId,
-            },
-          };
-        }),
+        set((s) => ({
+          situations: mapCurrent(s.situations, s.currentId, (sit) => ({
+            ...sit,
+            depths: sit.depths.map((depth) => ({ ...depth, items: depth.items.filter((item) => item.id !== itemId) })),
+          })),
+        })),
     }),
-    { name: "ikigair-live", skipHydration: true, partialize: (s) => ({ situation: s.situation, you: s.you }) },
+    {
+      name: "ikigair-live",
+      version: 4,
+      skipHydration: true,
+      partialize: (s) => ({ situations: s.situations, currentId: s.currentId, you: s.you }),
+      migrate: (persisted) => {
+        const state = persisted as { situation?: Situation; situations?: Situation[]; currentId?: string; you?: string };
+        const list = state.situations ?? (state.situation ? [state.situation] : []);
+        if (!list.length) return { situations: [structuredClone(seed)], currentId: seed.id, you: state.you ?? "" };
+        const situations = list.map((sit) => upgrade(sit));
+        return { situations, currentId: situations.some((sit) => sit.id === state.currentId) ? state.currentId : situations[0].id, you: state.you ?? "" };
+      },
+    },
   ),
 );

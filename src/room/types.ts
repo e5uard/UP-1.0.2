@@ -1,22 +1,24 @@
 export type Link = { id: string; label: string; href: string };
 
-export type Section = { id: string; label: string; body: string; links: Link[] };
-
 export type Item = { id: string; title: string; body: string; href: string };
 
-export type Scale = {
+export type Depth = {
   id: string;
   title: string;
-  sections?: Section[];
-  items?: Item[];
+  question: string;
+  body: string;
+  links: Link[];
+  items: Item[];
 };
 
-export type Change = { id: string; at: number; what: string; before: string };
+export type Version = { n: number; at: number; by: string; what: string; held: Record<string, string> };
 
 export type Situation = {
+  id: string;
   name: string;
+  face: number;
   people: string[];
-  scales: Scale[];
-  scaleId: string;
-  changes: Change[];
+  depths: Depth[];
+  depthId: string;
+  versions: Version[];
 };
